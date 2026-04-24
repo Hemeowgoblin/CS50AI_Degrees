@@ -91,9 +91,96 @@ def shortest_path(source, target):
 
     If no possible path, returns None.
     """
+    # Use Breadth-First Search (BFS) to find shortest path
+    # Initialize the frontier with the source person
+    # The state is the person id, and the action is the movie id
+    frontier = QueueFrontier()
+    start_node = Node(state=source, parent=None, action=None)
+    frontier.add(start_node)
 
-    # TODO
-    raise NotImplementedError
+    # Initialize an empty explored set to track visited people
+    explored = set()
+
+    # Loop until there are no more nodes to explore
+    while not frontier.empty():
+        # Remove a node from the frontier
+        current_node = frontier.remove()
+
+        # Get the person id from the current node
+        current_state = current_node.state
+
+        # Check if we have reached the target
+        if current_state == target:
+            # Build and return the path from source to target
+            return build_path(current_node)
+
+        # Check if this person has already been explored
+        if current_state not in explored:
+            # Add current person to explored set
+            explored.add(current_state)
+
+            # Get all neighbors (movies and people) for the current person
+            neighbors = neighbors_for_person(current_state)
+
+            # Process each neighbor
+            for neighbor in neighbors:
+                # Extract movie_id and person_id from neighbor tuple
+                movie_id = neighbor[0]
+                neighbor_person_id = neighbor[1]
+
+                # Optimization: Check if neighbor is the target
+                # If yes, build path immediately and return
+                if neighbor_person_id == target:
+                    target_node = Node(
+                        state=neighbor_person_id, parent=current_node, action=movie_id
+                    )
+                    return build_path(target_node)
+
+                # Check if the neighbor person is already in the frontier or explored
+                if (
+                    not frontier.contains_state(neighbor_person_id)
+                    and neighbor_person_id not in explored
+                ):
+                    # Create a new node for the neighbor
+                    new_node = Node(
+                        state=neighbor_person_id, parent=current_node, action=movie_id
+                    )
+                    # Add the new node to the frontier
+                    frontier.add(new_node)
+
+    # If no path is found, return None
+    return None
+
+
+def build_path(node):
+    """
+    Builds the path from the source to the target by backtracking
+    through the parent nodes.
+
+    Args:
+        node: The target node
+
+    Returns:
+        A list of (movie_id, person_id) pairs
+    """
+    path = []
+    current_node = node
+
+    # Backtrack from target to source
+    while current_node.parent is not None:
+        # Get the action (movie_id) and state (person_id) from current node
+        movie_id = current_node.action
+        person_id = current_node.state
+
+        # Add the pair to the path
+        path.append((movie_id, person_id))
+
+        # Move to the parent node
+        current_node = current_node.parent
+
+    # Reverse to get correct order (source to target)
+    path.reverse()
+    return path
 
 
 def person_id_for_name(name):
